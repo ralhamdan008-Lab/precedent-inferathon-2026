@@ -13,7 +13,8 @@
     "python": "3.12",
     "command": "python -m pytest -q -p no:cacheprovider --basetemp=/tmp/pytest-tmp /cases/<test_file>",
     "isolation": "Docker, network=none, read-only root filesystem and target repository mount, all Linux capabilities dropped, no-new-privileges, bounded PIDs/memory/CPU, writable tmpfs only.",
-    "required_outcome": "The fixed public regression reproducer must fail on the exact PR base with an AssertionError and pass on the exact PR head."
+    "required_outcome": "The fixed public regression reproducer must fail on the exact PR base with an AssertionError and pass on the exact PR head.",
+    "build_metadata_bootstrap": "The upstream repository generates src/urllib3/_version.py via hatch-vcs during packaging; raw immutable Git commits omit it. Before each source-tree replay, the runner adds a fixed, untracked version-only shim to the disposable base/head worktree. The container mounts the worktree read-only; tracked upstream files and commit SHAs are unchanged. The shim is recorded with a SHA-256 digest in the case evidence."
   },
   "cases": [
     {
@@ -75,4 +76,4 @@
       "rationale": "The reproducer verifies the claimed behavior only. The unmerged PR status is not treated as evidence that the patch is wrong or accepted; the agent must abstain from recommending merge."
     }
   ]
-}
+}\n

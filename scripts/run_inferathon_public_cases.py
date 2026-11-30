@@ -52,6 +52,43 @@ def verify_target_repository(repo: Path) -> None:
         raise PermissionError("target repository is not the fixed public urllib3/urllib3 repository")
 
 
+def prepare_urllib3_runtime_metadata(repo: Path) -> dict[str, Any]:
+    """Materialize the VCS-generated version module in a disposable source worktree.
+
+    urllib3 declares src/urllib3/_version.py as a hatch-vcs build output, so the
+    file is intentionally absent from raw Git commits. Tests import the source
+    tree directly; this fixed metadata-only shim enables that import without
+    changing any tracked upstream source or the immutable commit under test.
+    """
+    root = repo.resolve()
+    package_dir = root / "src" / "urllib3"
+    resolved_package_dir = package_dir.resolve()
+    if not resolved_package_dir.is_dir() or root not in resolved_package_dir.parents:
+        raise ValueError("target must contain an in-repository src/urllib3 package directory")
+
+    version_file = package_dir / "_version.py"
+    if version_file.is_symlink():
+        raise PermissionError("refusing a symlink at generated urllib3 version metadata path")
+
+    generated = False
+    if not version_file.exists():
+        content = (
+            "# Test-only build metadata shim. The upstream hatch-vcs build hook "
+            "generates this module from VCS metadata.\n"
+            '__version__ = "0+precedent-test"\n'
+        )
+        version_file.write_text(content, encoding="utf-8")
+        generated = True
+
+    digest = hashlib.sha256(version_file.read_bytes()).hexdigest()
+    return {
+        "path": "src/urllib3/_version.py",
+        "generated_for_test": generated,
+        "sha256": digest,
+        "tracked_upstream_source_modified": False,
+    }
+
+
 def ensure_commit(repo: Path, sha: str, *, pull_request: int | None = None, is_head: bool = False) -> None:
     check = run(["git", "cat-file", "-e", f"{sha}^{{commit}}"], cwd=repo, timeout=20)
     if check.returncode and is_head and type(pull_request) is int:
@@ -153,13 +190,17 @@ def evaluate_case(repo: Path, case: dict[str, Any]) -> dict[str, Any]:
     try:
         base_worktree = adapter.materialize(base_sha)
         worktrees.append(base_worktree)
+        base_bootstrap = prepare_urllib3_runtime_metadata(base_worktree)
         base = run_container_test(base_worktree, test_file)
+        base["source_bootstrap"] = base_bootstrap
         results["base"] = base
 
         if eligible_base_assertion_failure(base):
             head_worktree = adapter.materialize(head_sha)
             worktrees.append(head_worktree)
+            head_bootstrap = prepare_urllib3_runtime_metadata(head_worktree)
             head = run_container_test(head_worktree, test_file)
+            head["source_bootstrap"] = head_bootstrap
             results["head"] = head
         else:
             head = {
