@@ -339,7 +339,7 @@ def test_urllib3_test_runner_generates_only_build_metadata_in_disposable_worktre
     package_dir = repo / "src" / "urllib3"
     package_dir.mkdir(parents=True)
     marker = repo / "src" / "urllib3" / "response.py"
-    marker.write_text("VALUE = 1\\n", encoding="utf-8")
+    marker.write_text("VALUE = 1\n", encoding="utf-8")
 
     metadata = prepare_urllib3_runtime_metadata(repo)
 
@@ -348,8 +348,8 @@ def test_urllib3_test_runner_generates_only_build_metadata_in_disposable_worktre
     assert metadata["tracked_upstream_source_modified"] is False
     assert metadata["path"] == "src/urllib3/_version.py"
     assert len(metadata["sha256"]) == 64
-    assert version_file.read_text(encoding="utf-8").endswith('__version__ = "0+precedent-test"\\n')
-    assert marker.read_text(encoding="utf-8") == "VALUE = 1\\n"
+    assert version_file.read_text(encoding="utf-8").endswith('__version__ = "0+precedent-test"\n')
+    assert marker.read_text(encoding="utf-8") == "VALUE = 1\n"
 
     second = prepare_urllib3_runtime_metadata(repo)
     assert second["generated_for_test"] is False
@@ -365,7 +365,7 @@ def test_urllib3_test_runner_rejects_version_metadata_symlinks(tmp_path):
     package_dir = repo / "src" / "urllib3"
     package_dir.mkdir(parents=True)
     outside = tmp_path / "outside.py"
-    outside.write_text('__version__ = "0+outside"\\n', encoding="utf-8")
+    outside.write_text('__version__ = "0+outside"\n', encoding="utf-8")
     os.symlink(outside, package_dir / "_version.py")
 
     with pytest.raises(PermissionError, match="symlink"):

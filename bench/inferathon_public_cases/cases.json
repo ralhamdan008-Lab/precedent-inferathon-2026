@@ -76,4 +76,4 @@
       "rationale": "The reproducer verifies the claimed behavior only. The unmerged PR status is not treated as evidence that the patch is wrong or accepted; the agent must abstain from recommending merge."
     }
   ]
-}\n
+}
