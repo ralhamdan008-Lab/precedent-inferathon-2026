@@ -1,0 +1,160 @@
+name: PRECEDENT - Infer-a-Thon Public SIE Agent
+run-name: Public SIE agent evaluation by ${{ github.actor }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_sie_free_credits:
+        description: "I verified sufficient free SIE credits and confirmed paid billing/payment fallback is disabled."
+        required: true
+        type: boolean
+        default: false
+      confirm_public_data:
+        description: "I authorize only public urllib3/urllib3 history and public source code to be sent to SIE Serverless."
+        required: true
+        type: boolean
+        default: false
+      confirm_github_included_usage:
+        description: "I verified included GitHub Actions compute and the $0 spending stop."
+        required: true
+        type: boolean
+        default: false
+      run_live_agent:
+        description: "Run the SIE tool-calling agent on all three fixed public cases."
+        required: true
+        type: boolean
+        default: false
+      run_sie_ablation:
+        description: "Run SIE retrieval and compare it with the local lexical baseline."
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: precedent-public-sie-agent
+  cancel-in-progress: false
+
+jobs:
+  evaluate:
+    if: github.actor == 'ralhamdan008-Lab' && github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - name: Enforce owner, public-data, free-credit, and Actions gates
+        shell: bash
+        env:
+          ACTOR: ${{ github.actor }}
+          CONFIRM_SIE: ${{ inputs.confirm_sie_free_credits }}
+          CONFIRM_PUBLIC: ${{ inputs.confirm_public_data }}
+          CONFIRM_ACTIONS: ${{ inputs.confirm_github_included_usage }}
+          SIE_API_KEY: ${{ secrets.SIE_API_KEY }}
+          RUN_AGENT: ${{ inputs.run_live_agent }}
+          RUN_ABLATION: ${{ inputs.run_sie_ablation }}
+        run: |
+          set -euo pipefail
+          if [[ "$ACTOR" != "ralhamdan008-Lab" ]]; then
+            echo "::error::Stopped: owner-only workflow."
+            exit 1
+          fi
+          if [[ "$CONFIRM_ACTIONS" != "true" ]]; then
+            echo "::error::Stopped: confirm included Actions compute and the $0 spending stop."
+            exit 1
+          fi
+          if [[ "$RUN_AGENT" == "true" || "$RUN_ABLATION" == "true" ]]; then
+            if [[ "$CONFIRM_SIE" != "true" || "$CONFIRM_PUBLIC" != "true" ]]; then
+              echo "::error::Stopped: free-credit and public-data confirmations are mandatory."
+              exit 1
+            fi
+            if [[ -z "$SIE_API_KEY" ]]; then
+              echo "::error::SIE_API_KEY repository secret is missing."
+              exit 1
+            fi
+          fi
+          echo "Owner and execution gates passed; secret value was not displayed."
+
+      - name: Checkout curated public source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install pinned public SIE and test dependencies
+        run: |
+          python -m pip install --disable-pip-version-check --no-input --no-cache-dir -r requirements-inferathon-public.txt
+          python -m pip check
+
+      - name: Compile and test the public agent before provider calls
+        run: |
+          python -m compileall -q scripts core/inferathon_public_agent.py
+          python -m json.tool bench/inferathon_public_cases/cases.json >/dev/null
+          python -m pytest -q \
+            tests/test_inferathon_public_agent.py \
+            tests/test_inferathon_retrieval_ablation.py \
+            tests/test_inferathon_competition_contract.py \
+            tests/test_sie_client.py \
+            tests/test_sie_policy.py \
+            tests/test_sie_tool_calls.py
+
+      - name: Clone the fixed public target repository
+        if: inputs.run_live_agent == true
+        run: git clone --filter=blob:none --no-checkout https://github.com/urllib3/urllib3.git target-urllib3
+
+      - name: Build bounded no-network test image
+        if: inputs.run_live_agent == true
+        run: docker build --pull --no-cache -f Dockerfile.inferathon-public-sandbox -t precedent-inferathon-public-sandbox:py312 .
+
+      - name: Run live public-history SIE agent
+        if: inputs.run_live_agent == true
+        env:
+          PYTHONPATH: .
+          SIE_API_KEY: ${{ secrets.SIE_API_KEY }}
+          SIE_BASE_URL: https://api.superlinked.com
+          SIE_DEPLOYMENT_MODE: serverless
+          SIE_TOOL_MODEL: zai-org/GLM-5.3-Flash:relay
+          SIE_ENCODE_MODEL: BAAI/bge-m3
+          SIE_SCORE_MODEL: Qwen/Qwen3-Reranker-0.6B
+          SIE_TIMEOUT_S: "120"
+          SIE_PROVISION_TIMEOUT_S: "900"
+          PRECEDENT_DATA_CLASSIFICATION: public
+          PRECEDENT_CONFIRM_SERVERLESS_PUBLIC_DATA: "YES"
+          SIE_CONFIRM_FREE_CREDITS: "YES"
+          SIE_CONFIRM_GENERATION_FREE_CREDITS: "YES"
+        run: python -u scripts/run_inferathon_public_agent.py --target-repo target-urllib3
+
+      - name: Run SIE-on versus lexical-off retrieval ablation
+        if: inputs.run_sie_ablation == true
+        env:
+          PYTHONPATH: .
+          SIE_API_KEY: ${{ secrets.SIE_API_KEY }}
+          SIE_BASE_URL: https://api.superlinked.com
+          SIE_DEPLOYMENT_MODE: serverless
+          SIE_ENCODE_MODEL: BAAI/bge-m3
+          SIE_SCORE_MODEL: Qwen/Qwen3-Reranker-0.6B
+          SIE_TIMEOUT_S: "120"
+          SIE_PROVISION_TIMEOUT_S: "900"
+          PRECEDENT_DATA_CLASSIFICATION: public
+          PRECEDENT_CONFIRM_SERVERLESS_PUBLIC_DATA: "YES"
+          SIE_CONFIRM_FREE_CREDITS: "YES"
+        run: python -u scripts/evaluate_inferathon_sie_ablation.py --run-sie
+
+      - name: Run local lexical baseline without external calls
+        if: inputs.run_sie_ablation == false
+        run: python -u scripts/evaluate_inferathon_sie_ablation.py
+
+      - name: Preserve public SIE-agent and retrieval evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: precedent-public-sie-agent-evidence
+          path: artifacts/inferathon/
+          if-no-files-found: warn
+          retention-days: 90

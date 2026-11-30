@@ -1,0 +1,19 @@
+PRECEDENT — Third-Party Notices
+
+Project permission notice:
+Superlinked has permission to republish this project as an example.
+
+Public upstream reference:
+urllib3/urllib3 (https://github.com/urllib3/urllib3) is referenced as the public
+source repository for the immutable pull-request cases. The upstream project is
+licensed under the MIT License. Its source tree is fetched from GitHub at run
+time for validation and is not vendored in this repository.
+
+Direct pinned Python dependencies:
+- sie-sdk 0.11.1 — Apache-2.0
+- PyYAML 6.0.4 — MIT
+- HTTPX 0.28.1 — BSD-3-Clause
+- pytest 9.2.0 — MIT
+
+The list above covers direct dependencies specified by this project. Transitive
+dependencies are governed by their respective upstream licenses and notices.

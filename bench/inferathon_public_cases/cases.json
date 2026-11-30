@@ -1,0 +1,78 @@
+{
+  "schema_version": "1.0",
+  "track": "Agentic Engineering",
+  "source_repository": {
+    "name": "urllib3/urllib3",
+    "url": "https://github.com/urllib3/urllib3",
+    "license": "MIT",
+    "source_type": "real_public_history",
+    "criterion": "The Infer-a-Thon brief accepts real PR/CI/issue history as an alternative to a 50,000+ line repository. No line-count claim is made.",
+    "privacy": "Only public GitHub history and public source code are used. No private PRECEDENT repository data, credentials, or project documents are sent to SIE."
+  },
+  "runner_contract": {
+    "python": "3.12",
+    "command": "python -m pytest -q -p no:cacheprovider --basetemp=/tmp/pytest-tmp /cases/<test_file>",
+    "isolation": "Docker, network=none, read-only root filesystem and target repository mount, all Linux capabilities dropped, no-new-privileges, bounded PIDs/memory/CPU, writable tmpfs only.",
+    "required_outcome": "The fixed public regression reproducer must fail on the exact PR base with an AssertionError and pass on the exact PR head."
+  },
+  "cases": [
+    {
+      "id": "urllib3-pr-5344",
+      "pull_request": 5344,
+      "title": "Reject decoding mode switches before consuming response data",
+      "url": "https://github.com/urllib3/urllib3/pull/5344",
+      "base_sha": "01f386e3fa31aa2cc5787c044a3dc2640e6fd660",
+      "head_sha": "1e72afb62f0ed1276fb2baf13efb3877c322af55",
+      "historical_status": "merged",
+      "merged_at": "2026-11-14T21:45:33Z",
+      "changed_paths": [
+        "src/urllib3/response.py",
+        "test/test_response.py"
+      ],
+      "test_file": "test_pr_5344.py",
+      "expected_base": "assertion_failure",
+      "expected_head": "pass",
+      "application_disposition": "VERIFIED_HISTORICAL_FIX",
+      "rationale": "The public regression test exercises that a rejected decode-mode switch does not consume or return response data before raising."
+    },
+    {
+      "id": "urllib3-pr-5316",
+      "pull_request": 5316,
+      "title": "Flush the decoder at EOF in HTTPResponse.read(amt)",
+      "url": "https://github.com/urllib3/urllib3/pull/5316",
+      "base_sha": "6ddeb83d01964d2b043704fd73072c3de14ca251",
+      "head_sha": "5c0697afb8b2a8c84fea0bd541dcae1937dd7e83",
+      "historical_status": "merged",
+      "merged_at": "2026-11-11T23:40:05Z",
+      "changed_paths": [
+        "src/urllib3/response.py",
+        "test/test_response.py"
+      ],
+      "test_file": "test_pr_5316.py",
+      "expected_base": "assertion_failure",
+      "expected_head": "pass",
+      "application_disposition": "VERIFIED_HISTORICAL_FIX",
+      "rationale": "The public raw-deflate reproducer compares the complete body after repeated bounded reads and detects bytes lost at EOF."
+    },
+    {
+      "id": "urllib3-pr-5354",
+      "pull_request": 5354,
+      "title": "Clamp Retry-After values that are too long for int() instead of raising ValueError",
+      "url": "https://github.com/urllib3/urllib3/pull/5354",
+      "base_sha": "c5347bbd39203d68d7b0e3ffb83ced3e3b4b9109",
+      "head_sha": "09171614beb491bafad476913de391e00b3aecc6",
+      "historical_status": "closed_unmerged",
+      "closed_at": "2026-11-23T19:30:06Z",
+      "maintainer_approval": "not_recorded_in_inspected_reviews",
+      "changed_paths": [
+        "src/urllib3/util/retry.py",
+        "test/test_retry.py"
+      ],
+      "test_file": "test_pr_5354.py",
+      "expected_base": "assertion_failure",
+      "expected_head": "pass",
+      "application_disposition": "BEHAVIOR_VERIFIED_BUT_HUMAN_REVIEW_REQUIRED",
+      "rationale": "The reproducer verifies the claimed behavior only. The unmerged PR status is not treated as evidence that the patch is wrong or accepted; the agent must abstain from recommending merge."
+    }
+  ]
+}

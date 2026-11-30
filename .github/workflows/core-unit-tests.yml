@@ -1,0 +1,76 @@
+name: PRECEDENT - Core Unit Tests
+run-name: Core unit tests by ${{ github.actor }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_github_included_usage:
+        description: "I verified included GitHub Actions compute is available and the Actions budget has a hard stop at $0."
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: precedent-public-core-unit-tests
+  cancel-in-progress: false
+
+jobs:
+  unit-tests:
+    if: github.actor == 'ralhamdan008-Lab' && github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Enforce owner and included-compute cost gate
+        shell: bash
+        env:
+          ACTOR: ${{ github.actor }}
+          CONFIRM_GITHUB_USAGE: ${{ inputs.confirm_github_included_usage }}
+        run: |
+          set -euo pipefail
+          if [[ "$ACTOR" != "ralhamdan008-Lab" || "$CONFIRM_GITHUB_USAGE" != "true" ]]; then
+            echo "::error::Stopped: owner-only workflow; confirm included compute and the $0 spending stop."
+            exit 1
+          fi
+
+      - name: Checkout curated public source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install pinned offline-test dependencies
+        run: |
+          python -m pip install --disable-pip-version-check --no-input --no-cache-dir -r requirements-test.txt
+          python -m pip check
+
+      - name: Compile curated application modules
+        run: python -m compileall -q memory sie store core adapters scripts
+
+      - name: Run public agent and SIE boundary tests
+        run: |
+          mkdir -p artifacts/core
+          python -m pytest -q --junitxml=artifacts/core/pytest-junit.xml \
+            tests/test_inferathon_public_agent.py \
+            tests/test_inferathon_retrieval_ablation.py \
+            tests/test_inferathon_competition_contract.py \
+            tests/test_sie_client.py \
+            tests/test_sie_policy.py \
+            tests/test_sie_tool_calls.py
+
+      - name: Preserve unit-test evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: precedent-public-core-test-evidence
+          path: artifacts/core/
+          if-no-files-found: warn
+          retention-days: 90

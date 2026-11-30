@@ -1,0 +1,89 @@
+name: PRECEDENT - Infer-a-Thon Public Case Validation
+run-name: Public PR case validation by ${{ github.actor }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_github_included_usage:
+        description: "I verified included GitHub Actions compute and the $0 spending stop."
+        required: true
+        type: boolean
+        default: false
+      run_cases:
+        description: "Build the sandbox and replay all three immutable public PR base/head reproducers."
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: precedent-public-case-validation
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    if: github.actor == 'ralhamdan008-Lab' && github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Enforce owner and included-compute cost gate
+        shell: bash
+        env:
+          ACTOR: ${{ github.actor }}
+          CONFIRM_ACTIONS: ${{ inputs.confirm_github_included_usage }}
+        run: |
+          set -euo pipefail
+          if [[ "$ACTOR" != "ralhamdan008-Lab" || "$CONFIRM_ACTIONS" != "true" ]]; then
+            echo "::error::Stopped: owner-only validation; confirm included compute and the $0 spending stop."
+            exit 1
+          fi
+
+      - name: Checkout curated public source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install pinned public-case dependencies
+        run: |
+          python -m pip install --disable-pip-version-check --no-input --no-cache-dir -r requirements-test.txt
+          python -m pip check
+
+      - name: Compile and validate the fixed public-case manifest
+        run: |
+          python -m compileall -q scripts/run_inferathon_public_cases.py
+          python -m json.tool bench/inferathon_public_cases/cases.json >/dev/null
+
+      - name: Clone the fixed public target repository
+        run: git clone --filter=blob:none --no-checkout https://github.com/urllib3/urllib3.git target-urllib3
+
+      - name: Validate public target identity and manifest
+        run: python scripts/run_inferathon_public_cases.py --target-repo target-urllib3 --validate-only
+
+      - name: Build the no-network test image
+        if: inputs.run_cases == true
+        run: docker build --pull --no-cache -f Dockerfile.inferathon-public-sandbox -t precedent-inferathon-public-sandbox:py312 .
+
+      - name: Run three public PR cases against immutable base and head SHAs
+        if: inputs.run_cases == true
+        run: |
+          python -u scripts/run_inferathon_public_cases.py \
+            --target-repo target-urllib3 \
+            --output artifacts/inferathon/public_cases.json
+
+      - name: Preserve public-case evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: precedent-public-case-evidence
+          path: artifacts/inferathon/
+          if-no-files-found: warn
+          retention-days: 90
