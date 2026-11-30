@@ -100,6 +100,7 @@ def test_self_hosted_tool_calls_forbid_remote_routing_without_serverless_key(mon
     monkeypatch.setenv("SIE_DEPLOYMENT_MODE", "self_hosted")
     monkeypatch.setenv("PRECEDENT_DATA_CLASSIFICATION", "confidential")
     monkeypatch.setenv("PRECEDENT_APPROVE_CONFIDENTIAL_SELF_HOSTED", "YES")
+    monkeypatch.setenv("SIE_CONFIRM_SELF_HOSTED_LOCAL", "YES")
     monkeypatch.setenv("SIE_API_KEY", "FAKE-KEY-FOR-TEST-ONLY")
     seen = {}
 
