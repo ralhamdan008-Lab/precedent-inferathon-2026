@@ -59,7 +59,7 @@ def test_expanded_lexical_baseline_has_explicit_difficulty_breakdown():
 def test_metric_denominator_is_explicit_and_missing_gold_counts_as_zero():
     rows = [
         {"gold_document_id": "A", "ranked_ids": ["A", "B", "C"]},
-        {"gold_document_id": "B", "ranked_ids": ["A", "C"]},
+        {"gold_document_id": "B", "ranked_ids": ["A", "B"]},
         {"gold_document_id": "C", "ranked_ids": []},
     ]
     result = retrieval_metrics(rows)
@@ -69,7 +69,7 @@ def test_metric_denominator_is_explicit_and_missing_gold_counts_as_zero():
     assert result["top1_accuracy"] == pytest.approx(1 / 3)
     assert result["recall_at_3_hits"] == 2
     assert result["recall_at_3"] == pytest.approx(2 / 3)
-    assert result["mean_reciprocal_rank"] == pytest.approx(1 / 3)
+    assert result["mean_reciprocal_rank"] == pytest.approx(0.5)
 
 
 def test_metric_rejects_duplicate_ranked_document_ids():
