@@ -1,0 +1,111 @@
+Workflow: Review public engineering pull-request changes against relevant historical fixes and verify the claimed behavior on immutable base and head commits.
+Input: A real public repository PR, its changed source files, linked issue/PR history, and exact base/head commit identifiers.
+Action: Use SIE to retrieve relevant history, inspect allowlisted source files, run a fixed regression test in an isolated container, and produce a non-binding review recommendation.
+Proof: Audited tool calls, public source links, immutable commit SHAs, base/head test outcomes, log digests, and a deterministic application disposition.
+
+# PRECEDENT
+
+**Infer-a-Thon 2026 — Track 2: Agentic Engineering**
+
+PRECEDENT is an evidence-bound engineering review agent. It does more than summarize a pull request or repeat a model's opinion: it retrieves related public engineering history, inspects source files at immutable base and head commits, runs a pre-authored regression reproducer in a constrained container, and submits a non-binding recommendation. The application independently derives its final disposition from the observed test evidence and the recorded historical PR status.
+
+> The development work for PRECEDENT was carried out in a separate private repository. This repository is a curated public delivery copy and does not include that repository's commit history or internal materials.
+
+## Challenge approach
+
+The project follows the challenge's real-engineering-history route. It uses the public, MIT-licensed [urllib3/urllib3](https://github.com/urllib3/urllib3) repository and three real public pull-request histories. It makes no claim that this repository satisfies the separate 50,000-line alternative.
+
+| Public case | Historical status | Fixed behavior under test | Application boundary |
+|---|---|---|---|
+| [urllib3 PR #5344](https://github.com/urllib3/urllib3/pull/5344) | Merged | Reject a decoded/undecoded read-mode switch before consuming response bytes | Verified only with base assertion failure and head pass |
+| [urllib3 PR #5316](https://github.com/urllib3/urllib3/pull/5316) | Merged | Flush raw-deflate output at EOF during bounded reads | Verified only with base assertion failure and head pass |
+| [urllib3 PR #5354](https://github.com/urllib3/urllib3/pull/5354) | Closed without merge | Clamp oversized `Retry-After` integer values | A passing reproducer does not imply approval; human review remains required |
+
+The exact base/head commit SHAs, changed paths, expected outcomes, and fixed test filenames are in [the public case manifest](bench/inferathon_public_cases/cases.json).
+
+## How the agent works
+
+1. **Retrieve public history.** SIE embeddings and reranking search a fixed six-document public PR-history corpus: three gold cases and three nearby history items.
+2. **Inspect immutable source.** The agent may read only allowlisted `src/urllib3/`, `test/`, and `changelog/` paths at the manifest-pinned base or head commit.
+3. **Run independent tests.** The application resolves the case ID to a pre-authored test file. It tests the base first; the head is tested only after a genuine base-side pytest assertion failure. The test container has no network, a read-only root filesystem and source mounts, no Linux capabilities, no-new-privileges, and bounded CPU, memory, and PIDs.
+4. **Apply a deterministic disposition.** A merged case is marked `VERIFIED_HISTORICAL_FIX` only when the exact reproducer fails with an assertion on base and passes on head. The unmerged case remains subject to human review even when its behavior is reproduced.
+5. **Retain an audit trail.** The agent records tool names, argument and output digests, inspected file digests, immutable commit identifiers, test results, and available usage fields. Missing provider usage is not treated as zero.
+
+The model has four tools only: `search_history`, `read_file`, `run_case_tests`, and `submit_review`. There is no repository write, push, merge, branch deletion, deployment, database, or arbitrary-shell tool. Model output is advisory; it cannot override the application's evidence-based disposition.
+
+## SIE configuration and data boundary
+
+The public workflow is configured for:
+
+- Embeddings: `BAAI/bge-m3`
+- Reranking: `Qwen/Qwen3-Reranker-0.6B`
+- Tool-calling: `zai-org/GLM-5.3-Flash:relay`
+- Deployment: SIE Serverless, using public urllib3 history and public source code only
+
+The SIE Serverless path is explicitly classified as public data. Private PRECEDENT source, private pull requests, internal documents, credentials, and private memory are excluded. The workflow requires separate owner confirmations for free SIE credits, disabled paid billing/payment fallback, and public-data use. It stops if the `SIE_API_KEY` secret is absent. No paid fallback is configured or authorized.
+
+To enable the live workflow, add the secret yourself under **Settings → Secrets and variables → Actions → New repository secret**, with the name `SIE_API_KEY`. Do not place the key in source files, workflow YAML, issues, or logs.
+
+## Workflows
+
+Only these three GitHub Actions workflows are included:
+
+- **Core Unit Tests** — offline tests and compilation for the curated public agent, SIE adapters, policy, and test suite.
+- **Public Case Validation** — validates the fixed manifest and, when explicitly selected, builds the sandbox and replays all three immutable base/head cases.
+- **Public SIE Agent** — runs the public-history SIE agent and/or SIE retrieval ablation only after explicit owner, public-data, free-credit, and included-compute confirmations.
+
+All workflows are manual-dispatch and owner-restricted. Each has a default-false confirmation gate for GitHub Actions included compute and a hard $0 spending stop. Evidence artifacts are configured for 90-day retention, subject to the repository or organization retention policy.
+
+## Reproduction
+
+Install the pinned offline-test dependencies:
+
+```bash
+python -m pip install --disable-pip-version-check --no-cache-dir -r requirements-test.txt
+python -m compileall -q memory sie store core adapters scripts
+python -m pytest -q \
+  tests/test_inferathon_public_agent.py \
+  tests/test_inferathon_retrieval_ablation.py \
+  tests/test_inferathon_competition_contract.py \
+  tests/test_sie_client.py \
+  tests/test_sie_policy.py \
+  tests/test_sie_tool_calls.py
+```
+
+Run the public case preflight and Docker replay:
+
+```bash
+git clone --filter=blob:none --no-checkout https://github.com/urllib3/urllib3.git target-urllib3
+docker build --pull --no-cache -f Dockerfile.inferathon-public-sandbox -t precedent-inferathon-public-sandbox:py312 .
+python scripts/run_inferathon_public_cases.py --target-repo target-urllib3 --validate-only
+python scripts/run_inferathon_public_cases.py --target-repo target-urllib3
+```
+
+The SIE live-agent and retrieval-ablation entry points are:
+
+```bash
+python scripts/run_inferathon_public_agent.py --target-repo target-urllib3
+python scripts/evaluate_inferathon_sie_ablation.py --run-sie
+```
+
+The local lexical baseline runs without an external provider:
+
+```bash
+python scripts/evaluate_inferathon_sie_ablation.py
+```
+
+## Verification status
+
+This public copy is a delivery baseline, not a claim of completed execution. No public workflow pass, Docker case result, live SIE run, retrieval score, or performance improvement is claimed until a corresponding run and artifact are observed. The three public test files are fixed in advance; they are not generated by the model during a review.
+
+## Third-party references and permissions
+
+- Upstream case repository: [urllib3/urllib3](https://github.com/urllib3/urllib3), licensed under MIT. Validation fetches the upstream public repository and checks out the pinned commits at run time; this public delivery repository does not vendor the upstream source tree.
+- Python dependencies retain their respective upstream licenses. See the pinned dependency files and upstream package metadata.
+- This project is distributed under the Apache License, Version 2.0. That license permits broad reuse, modification, and redistribution subject to its terms; it is not limited to Superlinked or this challenge.
+
+Superlinked has permission to republish this project as an example.
+
+## Release boundary
+
+The public repository is a curated submission copy. Creating it does not itself constitute a competition submission, endorsement, product release, or deployment. Any official submission or other external statement remains subject to the project owner's decision.
