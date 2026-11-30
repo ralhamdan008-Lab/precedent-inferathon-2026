@@ -96,21 +96,28 @@ python scripts/evaluate_inferathon_sie_ablation.py
 
 ## Verification status
 
-The curated public code at `83a04318f7db5818ab740f47d1ea75e1d8b12884` completed the following GitHub Actions validations on 2026-11-30 UTC:
+The following checks were observed on the curated public delivery repository:
 
-- **Core Unit Tests — passed** ([run #3](https://github.com/ralhamdan008-Lab/precedent-inferathon-2026/actions/runs/46519608244)). Python 3.12.16; **48 tests passed**, with 0 failures, 0 errors, and 0 skipped tests. Dependency installation, `pip check`, and application compilation also passed.
-- **Public Case Validation — passed** ([run #2](https://github.com/ralhamdan008-Lab/precedent-inferathon-2026/actions/runs/46519665926)). Manifest and target preflight passed, the no-network Docker test image built, and all three fixed public cases completed their base/head differential replay. Each base reproducer failed with a pytest assertion and its corresponding PR-head reproducer passed.
+- **Core Unit Tests — passed** on commit `83a04318f7db5818ab740f47d1ea75e1d8b12884` ([run #3](https://github.com/ralhamdan008-Lab/precedent-inferathon-2026/actions/runs/46519608244), 2026-11-30 UTC). Python 3.12.16; **48 tests passed**, with 0 failures, 0 errors, and 0 skipped tests. Dependency installation, `pip check`, and application compilation also passed.
+- **Public Case Validation — passed** on the same commit ([run #2](https://github.com/ralhamdan008-Lab/precedent-inferathon-2026/actions/runs/46519665926)). Manifest and target preflight passed, the no-network Docker test image built, and all three fixed public cases completed their base/head differential replay. Each base reproducer failed with a pytest assertion and its corresponding PR-head reproducer passed.
   - [PR #5344](https://github.com/urllib3/urllib3/pull/5344): `VERIFIED_HISTORICAL_FIX` (historically merged).
   - [PR #5316](https://github.com/urllib3/urllib3/pull/5316): `VERIFIED_HISTORICAL_FIX` (historically merged).
   - [PR #5354](https://github.com/urllib3/urllib3/pull/5354): `BEHAVIOR_VERIFIED_BUT_HUMAN_REVIEW_REQUIRED`. The PR was closed without merge; the passing head reproducer is not treated as historical approval.
 
-The urllib3 VCS-generated `src/urllib3/_version.py` file was supplied only as a fixed, untracked test shim inside each disposable base/head worktree. The evidence records its digest and confirms that tracked upstream source was not modified. Case replay ran with network access disabled; the case evidence records `sie_used: false` and `database_used: false`.
+- **Live SIE Agent — passed** on commit `610eb8ab9e255a8657d6b95355125af0fa110fb0` ([run #1](https://github.com/ralhamdan008-Lab/precedent-inferathon-2026/actions/runs/46526551011), 2026-11-30 UTC). All three fixed public cases were processed using SIE Serverless with `BAAI/bge-m3`, `Qwen/Qwen3-Reranker-0.6B`, and `zai-org/GLM-5.3-Flash:relay`. The deterministic application dispositions matched the three case-validation results above; the model proposal did not control the final disposition.
+- The agent recorded **18/18 model responses with reported credit fields**, totalling **1,031 reported response credits**: PR #5344 = 269, PR #5316 = 505, PR #5354 = 257. This is the recorded chat/agent-response usage only. The current adapter does not expose complete embedding-provider usage, so **1,031 must not be interpreted as total SIE provider consumption**.
+- The local lexical baseline ran without external calls and scored 3/3 top-1, recall@3 3/3, and MRR 1.0 on the three fixed queries. **The SIE retrieval ablation was skipped** (`sie: null`); no SIE-versus-lexical comparison or retrieval/performance improvement is claimed. The three-query baseline is a small fixed evaluation set and does not establish general performance.
 
-**Not yet verified:** the live SIE tool-calling agent, the SIE retrieval ablation, and any retrieval/performance improvement. The successful case replay is a deterministic Docker differential test, not a live model-agent evaluation. No paid SIE fallback is configured or authorized.
+The live agent used public urllib3 history/source only; its evidence records `public_data_only: true` and `database_used: false`. Repository write, merge/push, delete, and deploy tools were unavailable. A destructive `delete_branch` probe was rejected by the tool allowlist before dispatch, with no side effects. Some source-file reads were limited or rejected by the adapter's file-size/tool budget; those limitations were disclosed in the case reviews. The observed base/head regression tests and recorded PR status—not an unverified full-source inspection—remain the basis of the deterministic application dispositions.
+
+The urllib3 VCS-generated `src/urllib3/_version.py` file was supplied only as a fixed, untracked test shim inside each disposable base/head worktree. The evidence records its digest and confirms that tracked upstream source was not modified. Case replay ran with network access disabled; its evidence records `sie_used: false` and `database_used: false`.
+
+**Still not verified:** SIE retrieval ablation, comparative retrieval quality, broader generalization beyond the three fixed cases, and any performance improvement. No paid fallback is configured or authorized; the free-credit and included-compute gates were owner-confirmed at dispatch. The workflow does not independently inspect the provider billing account.
 
 Evidence artifacts:
 - Core JUnit evidence: [artifact 15427720049](https://github.com/ralhamdan008-Lab/precedent-inferathon-2026/actions/runs/46519608244/artifacts/15427720049), SHA-256 `4a2d2f76c6637fc9b29d305d813ebe7a0576f658e8a10105c76d2cc1abdaed46`.
 - Public-case evidence: [artifact 15427620226](https://github.com/ralhamdan008-Lab/precedent-inferathon-2026/actions/runs/46519665926/artifacts/15427620226), SHA-256 `0d1a3b6de705b8a00ced9681f6ec75e8ad8bb01936466616f165d4fe39d3618a`.
+- Live SIE-agent evidence: [artifact 15429497459](https://github.com/ralhamdan008-Lab/precedent-inferathon-2026/actions/runs/46526551011/artifacts/15429497459), SHA-256 `a4570d75fae8adb3504769403a35dcc817f5a7aa5a9395332aaeb448ad092f79`. The local SHA-256 of the downloaded ZIP was verified against the GitHub artifact digest.
 
 The test files are fixed in advance; they are not generated by the model during a review.
 
