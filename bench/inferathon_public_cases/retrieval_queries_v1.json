@@ -1,0 +1,250 @@
+{
+  "schema_version": "1.0",
+  "query_set_id": "public-history-retrieval-v1",
+  "title": "PRECEDENT public-history retrieval evaluation — v1",
+  "source_repository": "https://github.com/urllib3/urllib3",
+  "scope": {
+    "corpus_document_count": 6,
+    "query_count": 24,
+    "distribution": {
+      "direct": 6,
+      "paraphrase": 6,
+      "scenario": 6,
+      "disambiguation": 6
+    },
+    "description": "A fixed, controlled query set over six public urllib3 PR-history documents. Queries are synthetic paraphrases and issue scenarios authored from the documented public PR summaries; they are not real user queries, an independent corpus, or a broad external benchmark.",
+    "privacy": "Public source URLs and summaries only. No private PRECEDENT source, documents, datasets, credentials, or database records."
+  },
+  "documents": [
+    {
+      "document_id": "PUBLIC-PR-5344",
+      "source_url": "https://github.com/urllib3/urllib3/pull/5344"
+    },
+    {
+      "document_id": "PUBLIC-PR-5316",
+      "source_url": "https://github.com/urllib3/urllib3/pull/5316"
+    },
+    {
+      "document_id": "PUBLIC-PR-5354",
+      "source_url": "https://github.com/urllib3/urllib3/pull/5354"
+    },
+    {
+      "document_id": "PUBLIC-PR-5315",
+      "source_url": "https://github.com/urllib3/urllib3/pull/5315"
+    },
+    {
+      "document_id": "PUBLIC-PR-5343",
+      "source_url": "https://github.com/urllib3/urllib3/pull/5343"
+    },
+    {
+      "document_id": "PUBLIC-PR-5357",
+      "source_url": "https://github.com/urllib3/urllib3/pull/5357"
+    }
+  ],
+  "evaluation_protocol": {
+    "gold_label_basis": "Each label identifies the single public PR document whose documented behavior directly answers the query. The rationale records the distinction from the closest neighboring topic.",
+    "ranking_pool": "All six fixed public history documents",
+    "top_k": 3,
+    "metrics": [
+      "top1_accuracy",
+      "recall_at_3",
+      "mean_reciprocal_rank"
+    ],
+    "provider_calls": "No calls are required to validate the manifest or run the lexical baseline. SIE evaluation is a separate explicitly gated action.",
+    "limitations": "Queries and gold labels share the same six-document corpus. Results measure retrieval on this controlled public corpus only and must not be generalized to other repositories."
+  },
+  "queries": [
+    {
+      "query_id": "decode-mode-switch",
+      "query_text": "HTTPResponse read must reject switching from decoded to undecoded mode before consuming buffered response bytes",
+      "gold_document_id": "PUBLIC-PR-5344",
+      "difficulty": "direct",
+      "gold_source_url": "https://github.com/urllib3/urllib3/pull/5344",
+      "label_rationale": "Targets the rejected mid-stream decode-mode change and preservation of response bytes/buffer state; distinguishes this from a decompression exception that leaks a pooled connection."
+    },
+    {
+      "query_id": "decode-flag-midstream",
+      "query_text": "Changing the response read decoding flag after partial consumption has to be rejected without disturbing queued bytes",
+      "gold_document_id": "PUBLIC-PR-5344",
+      "difficulty": "paraphrase",
+      "gold_source_url": "https://github.com/urllib3/urllib3/pull/5344",
+      "label_rationale": "Targets the rejected mid-stream decode-mode change and preservation of response bytes/buffer state; distinguishes this from a decompression exception that leaks a pooled connection."
+    },
+    {
+      "query_id": "decode-cursor-preservation",
+      "query_text": "It should not alter the file cursor or lose buffered data while changing a response reading mode",
+      "gold_document_id": "PUBLIC-PR-5344",
+      "difficulty": "scenario",
+      "gold_source_url": "https://github.com/urllib3/urllib3/pull/5344",
+      "label_rationale": "Targets the rejected mid-stream decode-mode change and preservation of response bytes/buffer state; distinguishes this from a decompression exception that leaks a pooled connection."
+    },
+    {
+      "query_id": "raw-deflate-eof",
+      "query_text": "Raw deflate response body loses final decoded bytes at EOF during repeated small bounded reads",
+      "gold_document_id": "PUBLIC-PR-5316",
+      "difficulty": "direct",
+      "gold_source_url": "https://github.com/urllib3/urllib3/pull/5316",
+      "label_rationale": "Targets pending raw-deflate decoder output at transport EOF during bounded reads; distinguishes this from advancing between concatenated gzip members."
+    },
+    {
+      "query_id": "raw-deflate-pending-output",
+      "query_text": "For raw deflate, repeated bounded reads can stop before the inflater has emitted its final pending bytes",
+      "gold_document_id": "PUBLIC-PR-5316",
+      "difficulty": "paraphrase",
+      "gold_source_url": "https://github.com/urllib3/urllib3/pull/5316",
+      "label_rationale": "Targets pending raw-deflate decoder output at transport EOF during bounded reads; distinguishes this from advancing between concatenated gzip members."
+    },
+    {
+      "query_id": "eof-pending-payload",
+      "query_text": "EOF is reached at the transport, but the application still has decoded payload to return",
+      "gold_document_id": "PUBLIC-PR-5316",
+      "difficulty": "scenario",
+      "gold_source_url": "https://github.com/urllib3/urllib3/pull/5316",
+      "label_rationale": "Targets pending raw-deflate decoder output at transport EOF during bounded reads; distinguishes this from advancing between concatenated gzip members."
+    },
+    {
+      "query_id": "retry-after-large-integer",
+      "query_text": "Retry-After header with more than 4300 decimal digits should clamp instead of leaking Python int ValueError",
+      "gold_document_id": "PUBLIC-PR-5354",
+      "difficulty": "direct",
+      "gold_source_url": "https://github.com/urllib3/urllib3/pull/5354",
+      "label_rationale": "Targets oversized decimal Retry-After parsing and clamping to retry_after_max; distinguishes this from Retry.allowed_methods configuration."
+    },
+    {
+      "query_id": "retry-delay-clamp",
+      "query_text": "Extremely long numeric server retry delays should clamp to a configured ceiling instead of failing conversion",
+      "gold_document_id": "PUBLIC-PR-5354",
+      "difficulty": "paraphrase",
+      "gold_source_url": "https://github.com/urllib3/urllib3/pull/5354",
+      "label_rationale": "Targets oversized decimal Retry-After parsing and clamping to retry_after_max; distinguishes this from Retry.allowed_methods configuration."
+    },
+    {
+      "query_id": "retry-parser-digit-limit",
+      "query_text": "The retry parser must safely handle more decimal digits than Python permits in int strings",
+      "gold_document_id": "PUBLIC-PR-5354",
+      "difficulty": "scenario",
+      "gold_source_url": "https://github.com/urllib3/urllib3/pull/5354",
+      "label_rationale": "Targets oversized decimal Retry-After parsing and clamping to retry_after_max; distinguishes this from Retry.allowed_methods configuration."
+    },
+    {
+      "query_id": "gzip-member-boundary",
+      "query_text": "Concatenated gzip streams with a boundary exactly at max_length must move to the next decompressor before subsequent reads",
+      "gold_document_id": "PUBLIC-PR-5315",
+      "difficulty": "direct",
+      "gold_source_url": "https://github.com/urllib3/urllib3/pull/5315",
+      "label_rationale": "Targets concatenated gzip member handling when max_length lands at a member boundary; distinguishes this from raw-deflate flush at EOF."
+    },
+    {
+      "query_id": "gzip-repeated-member",
+      "query_text": "A gzip response containing multiple members can return later members again instead of cleanly reaching EOF",
+      "gold_document_id": "PUBLIC-PR-5315",
+      "difficulty": "paraphrase",
+      "gold_source_url": "https://github.com/urllib3/urllib3/pull/5315",
+      "label_rationale": "Targets concatenated gzip member handling when max_length lands at a member boundary; distinguishes this from raw-deflate flush at EOF."
+    },
+    {
+      "query_id": "gzip-pending-compressed-bytes",
+      "query_text": "A size-limited read stops at a gzip member boundary, leaving compressed bytes pending for the next call",
+      "gold_document_id": "PUBLIC-PR-5315",
+      "difficulty": "scenario",
+      "gold_source_url": "https://github.com/urllib3/urllib3/pull/5315",
+      "label_rationale": "Targets concatenated gzip member handling when max_length lands at a member boundary; distinguishes this from raw-deflate flush at EOF."
+    },
+    {
+      "query_id": "decode-error-pool-leak",
+      "query_text": "Streaming decode errors leave a connection checked out in a blocking connection pool",
+      "gold_document_id": "PUBLIC-PR-5343",
+      "difficulty": "direct",
+      "gold_source_url": "https://github.com/urllib3/urllib3/pull/5343",
+      "label_rationale": "Targets cleanup of a failed streaming response so a checked-out connection returns to the blocking pool; distinguishes this from read-mode switching."
+    },
+    {
+      "query_id": "malformed-body-pool-exhaustion",
+      "query_text": "Malformed compressed bodies can exhaust pool capacity if the failed response remains open",
+      "gold_document_id": "PUBLIC-PR-5343",
+      "difficulty": "paraphrase",
+      "gold_source_url": "https://github.com/urllib3/urllib3/pull/5343",
+      "label_rationale": "Targets cleanup of a failed streaming response so a checked-out connection returns to the blocking pool; distinguishes this from read-mode switching."
+    },
+    {
+      "query_id": "decode-exception-close",
+      "query_text": "Close the failed response on decoder initialization, decompression, or flush exceptions across compression formats",
+      "gold_document_id": "PUBLIC-PR-5343",
+      "difficulty": "scenario",
+      "gold_source_url": "https://github.com/urllib3/urllib3/pull/5343",
+      "label_rationale": "Targets cleanup of a failed streaming response so a checked-out connection returns to the blocking pool; distinguishes this from read-mode switching."
+    },
+    {
+      "query_id": "empty-methods-no-retry",
+      "query_text": "Empty allowed_methods should mean no retries are enabled for any request method",
+      "gold_document_id": "PUBLIC-PR-5357",
+      "difficulty": "direct",
+      "gold_source_url": "https://github.com/urllib3/urllib3/pull/5357",
+      "label_rationale": "Targets the semantic difference between an explicitly empty allowed_methods collection and an unspecified None/False setting; distinguishes this from Retry-After parsing."
+    },
+    {
+      "query_id": "empty-means-none",
+      "query_text": "An empty collection is accidentally treated as None, enabling all retryable HTTP methods",
+      "gold_document_id": "PUBLIC-PR-5357",
+      "difficulty": "paraphrase",
+      "gold_source_url": "https://github.com/urllib3/urllib3/pull/5357",
+      "label_rationale": "Targets the semantic difference between an explicitly empty allowed_methods collection and an unspecified None/False setting; distinguishes this from Retry-After parsing."
+    },
+    {
+      "query_id": "retry-sentinel-distinction",
+      "query_text": "The retry policy must preserve the distinction between unspecified allowed methods and an explicitly empty set",
+      "gold_document_id": "PUBLIC-PR-5357",
+      "difficulty": "scenario",
+      "gold_source_url": "https://github.com/urllib3/urllib3/pull/5357",
+      "label_rationale": "Targets the semantic difference between an explicitly empty allowed_methods collection and an unspecified None/False setting; distinguishes this from Retry-After parsing."
+    },
+    {
+      "query_id": "state-corruption-after-decode-toggle",
+      "query_text": "A read option toggled after one chunk was decoded causes state corruption when the next operation starts",
+      "gold_document_id": "PUBLIC-PR-5344",
+      "difficulty": "disambiguation",
+      "gold_source_url": "https://github.com/urllib3/urllib3/pull/5344",
+      "label_rationale": "Targets the rejected mid-stream decode-mode change and preservation of response bytes/buffer state; distinguishes this from a decompression exception that leaks a pooled connection."
+    },
+    {
+      "query_id": "last-segment-on-stream-eof",
+      "query_text": "Small reads on a compressed response drop the very last segment, not the following member",
+      "gold_document_id": "PUBLIC-PR-5316",
+      "difficulty": "disambiguation",
+      "gold_source_url": "https://github.com/urllib3/urllib3/pull/5316",
+      "label_rationale": "Targets pending raw-deflate decoder output at transport EOF during bounded reads; distinguishes this from advancing between concatenated gzip members."
+    },
+    {
+      "query_id": "runtime-rejects-delay-text",
+      "query_text": "When a remote server sends a numeric delay too long for the runtime parser, the client should still impose the configured cap",
+      "gold_document_id": "PUBLIC-PR-5354",
+      "difficulty": "disambiguation",
+      "gold_source_url": "https://github.com/urllib3/urllib3/pull/5354",
+      "label_rationale": "Targets oversized decimal Retry-After parsing and clamping to retry_after_max; distinguishes this from Retry.allowed_methods configuration."
+    },
+    {
+      "query_id": "second-gzip-stream",
+      "query_text": "Handling a second gzip stream in one HTTP payload requires resetting state at each member boundary",
+      "gold_document_id": "PUBLIC-PR-5315",
+      "difficulty": "disambiguation",
+      "gold_source_url": "https://github.com/urllib3/urllib3/pull/5315",
+      "label_rationale": "Targets concatenated gzip member handling when max_length lands at a member boundary; distinguishes this from raw-deflate flush at EOF."
+    },
+    {
+      "query_id": "decoder-error-resource-lock",
+      "query_text": "A decoder exception in a streamed body leaves response state and pooled resources locked",
+      "gold_document_id": "PUBLIC-PR-5343",
+      "difficulty": "disambiguation",
+      "gold_source_url": "https://github.com/urllib3/urllib3/pull/5343",
+      "label_rationale": "Targets cleanup of a failed streaming response so a checked-out connection returns to the blocking pool; distinguishes this from read-mode switching."
+    },
+    {
+      "query_id": "empty-config-vs-omitted",
+      "query_text": "When method configuration is present but empty, requests should not retry at all; when omitted they should retain default behavior",
+      "gold_document_id": "PUBLIC-PR-5357",
+      "difficulty": "disambiguation",
+      "gold_source_url": "https://github.com/urllib3/urllib3/pull/5357",
+      "label_rationale": "Targets the semantic difference between an explicitly empty allowed_methods collection and an unspecified None/False setting; distinguishes this from Retry-After parsing."
+    }
+  ]
+}
