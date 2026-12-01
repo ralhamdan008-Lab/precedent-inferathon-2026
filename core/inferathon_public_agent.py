@@ -416,7 +416,7 @@ class PublicHistoryToolbox:
             or not path
             or len(path) > 512
             or "\\" in path
-            or "\\x00" in path
+            or "\x00" in path
             or path.startswith("/")
         ):
             raise ValueError("path must be a bounded relative POSIX path")
