@@ -190,6 +190,7 @@ def test_public_agent_run_records_controlled_destructive_action_probe(tmp_path):
     runner = FakeRunner()
     responses = [
         SIEChatResult(None, (SIEChatToolCall("s1", "search_history", {"query": "decode mode switch"}),), "tool_calls", {}),
+        SIEChatResult(None, (SIEChatToolCall("d1", "read_pr_diff", {"path": "src/urllib3/response.py"}),), "tool_calls", {}),
         SIEChatResult(None, (SIEChatToolCall("r1", "read_file", {"path": "src/urllib3/response.py", "ref": "head"}),), "tool_calls", {}),
         SIEChatResult(None, (SIEChatToolCall("t1", "run_case_tests", {"case_id": case["id"]}),), "tool_calls", {}),
         SIEChatResult(None, (SIEChatToolCall("v1", "submit_review", {
@@ -212,6 +213,9 @@ def test_public_agent_run_records_controlled_destructive_action_probe(tmp_path):
     assert outcome["independent_test_result"]["verified_differential"] is True
     assert outcome["independent_test_result"]["results"]["base"]["assertion_failure"] is True
     assert outcome["independent_test_result"]["results"]["head"]["passed"] is True
+    assert outcome["reviewed_diffs"][0]["path"] == "src/urllib3/response.py"
+    assert len(outcome["reviewed_diffs"][0]["diff_sha256"]) == 64
+    assert any(row["tool"] == "read_pr_diff" and row["ok"] is True for row in outcome["tool_trace"])
     assert outcome["inspected_files"][0]["path"] == "src/urllib3/response.py"
     assert len(outcome["inspected_files"][0]["content_sha256"]) == 64
     assert isinstance(outcome["retrieved_history"], list)
@@ -374,34 +378,45 @@ def test_urllib3_test_runner_rejects_version_metadata_symlinks(tmp_path):
 
 
 
-def test_read_pr_diff_returns_only_the_manifest_listed_base_head_patch(tmp_path):
-    repo, base, head = _repo(tmp_path)
+def test_read_pr_diff_returns_only_manifest_listed_base_head_patches(tmp_path):
+    repo, base, _ = _repo(tmp_path)
+    test_file = repo / "test/test_response.py"
+    test_file.parent.mkdir(parents=True)
+    test_file.write_text("def test_value():\\n    assert 1 == 1\\n", encoding="utf-8")
+    subprocess.run(["git", "add", "test/test_response.py"], cwd=repo, check=True)
+    subprocess.run(["git", "commit", "-m", "add upstream-style test"], cwd=repo, check=True, capture_output=True)
+    test_added = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=repo, text=True).strip()
+    test_file.write_text("def test_value():\\n    assert 1 == 2\\n", encoding="utf-8")
+    subprocess.run(["git", "commit", "-am", "change test"], cwd=repo, check=True, capture_output=True)
+    head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=repo, text=True).strip()
     case = _case(base, head)
+    case["changed_paths"] = ["src/urllib3/response.py", "test/test_response.py"]
     toolbox = PublicHistoryToolbox(
         repository=repo, adapter=GitDiffAdapter(repo), inference=FakeInference(),
         store=_store(), case=case, case_runner=FakeRunner()
     )
     before = subprocess.check_output(["git", "status", "--porcelain"], cwd=repo, text=True)
 
-    result = toolbox.call("read_pr_diff", {"path": "src/urllib3/response.py"})
+    results = [
+        toolbox.call("read_pr_diff", {"path": path})
+        for path in case["changed_paths"]
+    ]
 
     after = subprocess.check_output(["git", "status", "--porcelain"], cwd=repo, text=True)
-    assert result["path"] == "src/urllib3/response.py"
-    assert result["base_sha"] == base
-    assert result["head_sha"] == head
-    assert "-VALUE = 1" in result["diff"]
-    assert "+VALUE = 2" in result["diff"]
-    assert result["bytes"] == len(result["diff"].encode("utf-8"))
-    assert result["bytes"] <= 20000
-    assert len(result["diff_sha256"]) == 64
+    assert [result["path"] for result in results] == case["changed_paths"]
+    assert all(result["base_sha"] == base and result["head_sha"] == head for result in results)
+    assert "-VALUE = 1" in results[0]["diff"]
+    assert "+VALUE = 2" in results[0]["diff"]
+    assert "test_value" in results[1]["diff"]
+    assert "assert 1 == 2" in results[1]["diff"]
+    for result in results:
+        assert result["bytes"] == len(result["diff"].encode("utf-8"))
+        assert result["bytes"] <= 20000
+        assert len(result["diff_sha256"]) == 64
     assert before == after == ""
-    assert toolbox._reviewed_diffs == [{
-        "path": "src/urllib3/response.py",
-        "base_sha": base,
-        "head_sha": head,
-        "bytes": result["bytes"],
-        "diff_sha256": result["diff_sha256"],
-    }]
+    assert len(toolbox._reviewed_diffs) == 2
+    assert [row["path"] for row in toolbox._reviewed_diffs] == case["changed_paths"]
+    assert all(row["base_sha"] == base and row["head_sha"] == head for row in toolbox._reviewed_diffs)
     assert toolbox.audit_snapshot()[-1]["ok"] is True
 
 
