@@ -382,11 +382,10 @@ def test_read_pr_diff_returns_only_manifest_listed_base_head_patches(tmp_path):
     repo, base, _ = _repo(tmp_path)
     test_file = repo / "test/test_response.py"
     test_file.parent.mkdir(parents=True)
-    test_file.write_text("def test_value():\\n    assert 1 == 1\\n", encoding="utf-8")
+    test_file.write_text("def test_value():\n    assert 1 == 1\n", encoding="utf-8")
     subprocess.run(["git", "add", "test/test_response.py"], cwd=repo, check=True)
     subprocess.run(["git", "commit", "-m", "add upstream-style test"], cwd=repo, check=True, capture_output=True)
-    test_added = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=repo, text=True).strip()
-    test_file.write_text("def test_value():\\n    assert 1 == 2\\n", encoding="utf-8")
+    test_file.write_text("def test_value():\n    assert 1 == 2\n", encoding="utf-8")
     subprocess.run(["git", "commit", "-am", "change test"], cwd=repo, check=True, capture_output=True)
     head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=repo, text=True).strip()
     case = _case(base, head)
