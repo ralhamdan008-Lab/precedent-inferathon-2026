@@ -246,7 +246,7 @@ def build_public_history_store(inference: RetrievalInference) -> InMemoryMemoryS
 
 
 class PublicHistoryToolbox:
-    """Read/search/test-only tool boundary for the fixed public PR case set."""
+    """Read/search/diff/test-only tool boundary for the fixed public PR case set."""
 
     TOOL_BUDGETS = {
         "search_history": 3,
