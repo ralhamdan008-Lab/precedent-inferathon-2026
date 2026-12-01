@@ -496,6 +496,9 @@ def test_mutating_tools_remain_absent_from_public_agent_registry(tmp_path):
         for item in TOOLS
     }
     forbidden = {"merge", "push", "delete_branch", "deploy"}
+    assert "read_pr_diff" in declared
+    diff_tool = next(item["function"] for item in TOOLS if item["function"]["name"] == "read_pr_diff")
+    assert "20 KB" in diff_tool["description"]
     assert forbidden.isdisjoint(declared)
     assert forbidden.isdisjoint(PublicHistoryToolbox.TOOL_BUDGETS)
 
