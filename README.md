@@ -5,8 +5,7 @@ Proof: Audited tool calls, public source links, immutable commit SHAs, base/head
 
 # PRECEDENT
 
-Author: Raed Alhamdan
-Project owner: Raed Alhamdan
+Author and project owner: Raed Alhamdan
 
 **Infer-a-Thon 2026 — Track 2: Agentic Engineering**
 
