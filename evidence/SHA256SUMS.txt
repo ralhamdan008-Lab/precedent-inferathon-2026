@@ -1,0 +1,10 @@
+SHA-256 checksums for the evidence summary files (UTF-8 bytes).
+
+a219f7e7d016b63190846d8128eb5b494aa78245c105db6498e0ca5c5a91b1df  evidence/public-case-validation.md
+Run: https://github.com/ralhamdan008-Lab/precedent-inferathon-2026/actions/runs/46519665926
+
+8ca5af8d091650b52e45498e86cc342b771b72bffa3d9eed9ddfdd1ac2763b38  evidence/live-agent.md
+Run: https://github.com/ralhamdan008-Lab/precedent-inferathon-2026/actions/runs/46526551011
+
+fcca79dc2e1b7e43628c8ac3b2833d59d2c321aa9194b921863feb2bf8b49623  evidence/retrieval-ablation.md
+Run: https://github.com/ralhamdan008-Lab/precedent-inferathon-2026/actions/runs/46535123497
