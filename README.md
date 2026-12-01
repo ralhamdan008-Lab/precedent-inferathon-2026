@@ -1,4 +1,4 @@
-Workflow: Review public engineering pull-request changes against relevant historical fixes and verify the claimed behavior on immutable base and head commits.
+Workflow: Help a repository maintainer review a pull request; today this work requires manually finding related PR history, inspecting the changed source at base and head, and running targeted regression tests before deciding whether the change is supported.
 Input: A real public repository PR, its changed source files, linked issue/PR history, and exact base/head commit identifiers.
 Action: Use SIE to retrieve relevant history, inspect allowlisted source files, run a fixed regression test in an isolated container, and produce a non-binding review recommendation.
 Proof: Audited tool calls, public source links, immutable commit SHAs, base/head test outcomes, log digests, and a deterministic application disposition.
