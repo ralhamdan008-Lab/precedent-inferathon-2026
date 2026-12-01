@@ -64,7 +64,8 @@ jobs:
             tests/test_inferathon_competition_contract.py \
             tests/test_sie_client.py \
             tests/test_sie_policy.py \
-            tests/test_sie_tool_calls.py
+            tests/test_sie_tool_calls.py \
+            tests/test_evidence_viewer_data.py
 
       - name: Preserve unit-test evidence
         if: always()
