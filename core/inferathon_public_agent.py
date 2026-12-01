@@ -441,7 +441,8 @@ class PublicHistoryToolbox:
                 raise ValueError(f"manifest {ref_name} must be an immutable 40-character commit SHA")
 
         # --literal-pathspecs and the -- separator prevent pathspec/option interpretation.
-        # _git runs git in the checked-out repository; a partial clone may fetch missing public objects from the public urllib3 remote. # This does not modify tracked files or working-tree contents; git may cache fetched objects under .git.
+        # _git runs git in the checked-out repository; a partial clone may fetch missing public objects from the public urllib3 remote.
+        # It does not modify tracked files or working-tree contents; git may cache fetched objects under .git.
         changed = self.adapter._git(
             "--literal-pathspecs", "diff", "--name-only", "--no-ext-diff",
             "--no-textconv", "--no-renames", "--no-color",
