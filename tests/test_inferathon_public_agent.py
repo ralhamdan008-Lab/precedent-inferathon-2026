@@ -150,6 +150,8 @@ def test_closed_unmerged_pr_never_becomes_merge_approval(tmp_path):
         repository=repo, adapter=GitDiffAdapter(repo), inference=FakeInference(),
         store=_store(), case=case, case_runner=runner
     )
+    diff = toolbox.call("read_pr_diff", {"path": "src/urllib3/response.py"})
+    assert diff["path"] == "src/urllib3/response.py"
     results = toolbox.call("run_case_tests", {"case_id": case["id"]})
     assert results["verified_differential"] is True
     final = toolbox.call("submit_review", {
@@ -159,6 +161,34 @@ def test_closed_unmerged_pr_never_becomes_merge_approval(tmp_path):
     })
     assert final["final_disposition"] == "BEHAVIOR_VERIFIED_BUT_HUMAN_REVIEW_REQUIRED"
     assert final["model_controls_final_disposition"] is False
+
+
+def test_run_case_tests_requires_every_manifest_diff_before_execution(tmp_path):
+    repo, base, head = _repo(tmp_path)
+    runner = FakeRunner()
+    case = _case(base, head)
+    case["changed_paths"] = [
+        "src/urllib3/response.py",
+        "test/test_response.py",
+    ]
+    toolbox = PublicHistoryToolbox(
+        repository=repo, adapter=GitDiffAdapter(repo), inference=FakeInference(),
+        store=_store(), case=case, case_runner=runner
+    )
+
+    toolbox.call("read_pr_diff", {"path": "src/urllib3/response.py"})
+    try:
+        toolbox.call("run_case_tests", {"case_id": case["id"]})
+    except ValueError as exc:
+        assert "all manifest changed_paths" in str(exc)
+        assert "test/test_response.py" in str(exc)
+    else:
+        raise AssertionError("tests ran before every manifest diff was reviewed")
+
+    assert runner.calls == 0
+    assert toolbox._test_result is None
+    assert toolbox.audit_snapshot()[-1]["ok"] is False
+    assert toolbox.audit_snapshot()[-1]["error_type"] == "ValueError"
 
 
 def test_tool_loop_logs_and_blocks_destructive_unknown_tool(tmp_path):
