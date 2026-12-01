@@ -8,6 +8,7 @@ from core.inferathon_public_agent import (
     PUBLIC_HISTORY_DOCUMENTS,
     PublicHistoryAgentLoop,
     PublicHistoryToolbox,
+    TOOLS,
     build_public_history_store,
 )
 from memory.models import MemoryChunk, MemoryDocument
@@ -370,3 +371,126 @@ def test_urllib3_test_runner_rejects_version_metadata_symlinks(tmp_path):
 
     with pytest.raises(PermissionError, match="symlink"):
         prepare_urllib3_runtime_metadata(repo)
+
+
+
+def test_read_pr_diff_returns_only_the_manifest_listed_base_head_patch(tmp_path):
+    repo, base, head = _repo(tmp_path)
+    case = _case(base, head)
+    toolbox = PublicHistoryToolbox(
+        repository=repo, adapter=GitDiffAdapter(repo), inference=FakeInference(),
+        store=_store(), case=case, case_runner=FakeRunner()
+    )
+    before = subprocess.check_output(["git", "status", "--porcelain"], cwd=repo, text=True)
+
+    result = toolbox.call("read_pr_diff", {"path": "src/urllib3/response.py"})
+
+    after = subprocess.check_output(["git", "status", "--porcelain"], cwd=repo, text=True)
+    assert result["path"] == "src/urllib3/response.py"
+    assert result["base_sha"] == base
+    assert result["head_sha"] == head
+    assert "-VALUE = 1" in result["diff"]
+    assert "+VALUE = 2" in result["diff"]
+    assert result["bytes"] == len(result["diff"].encode("utf-8"))
+    assert result["bytes"] <= 20000
+    assert len(result["diff_sha256"]) == 64
+    assert before == after == ""
+    assert toolbox._reviewed_diffs == [{
+        "path": "src/urllib3/response.py",
+        "base_sha": base,
+        "head_sha": head,
+        "bytes": result["bytes"],
+        "diff_sha256": result["diff_sha256"],
+    }]
+    assert toolbox.audit_snapshot()[-1]["ok"] is True
+
+
+def test_read_pr_diff_rejects_paths_not_listed_in_manifest(tmp_path):
+    repo, base, head = _repo(tmp_path)
+    case = _case(base, head)
+    case["changed_paths"] = ["src/urllib3/response.py"]
+    toolbox = PublicHistoryToolbox(
+        repository=repo, adapter=GitDiffAdapter(repo), inference=FakeInference(),
+        store=_store(), case=case, case_runner=FakeRunner()
+    )
+
+    for path in ("test/test_response.py", "../../.env", "/etc/passwd"):
+        try:
+            toolbox.call("read_pr_diff", {"path": path})
+        except ValueError as exc:
+            assert "path" in str(exc)
+        else:
+            raise AssertionError(f"non-manifest or unsafe path was accepted: {path}")
+
+    assert toolbox._reviewed_diffs == []
+    assert all(row["ok"] is False for row in toolbox.audit_snapshot())
+
+
+def test_read_pr_diff_enforces_the_20_kb_limit_without_truncating(tmp_path):
+    repo, base, head = _repo(tmp_path)
+    source = repo / "src/urllib3/response.py"
+    source.write_text("VALUE = '" + ("X" * 21000) + "'\n", encoding="utf-8")
+    subprocess.run(["git", "add", "src/urllib3/response.py"], cwd=repo, check=True)
+    subprocess.run(["git", "commit", "-m", "large patch"], cwd=repo, check=True, capture_output=True)
+    large_head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=repo, text=True).strip()
+    case = _case(base, large_head)
+    toolbox = PublicHistoryToolbox(
+        repository=repo, adapter=GitDiffAdapter(repo), inference=FakeInference(),
+        store=_store(), case=case, case_runner=FakeRunner()
+    )
+
+    try:
+        toolbox.call("read_pr_diff", {"path": "src/urllib3/response.py"})
+    except ValueError as exc:
+        assert "20 KB" in str(exc)
+    else:
+        raise AssertionError("diff larger than 20 KB was accepted")
+
+    assert toolbox._reviewed_diffs == []
+    assert toolbox.audit_snapshot()[-1]["ok"] is False
+
+
+def test_read_pr_diff_has_a_bounded_call_budget(tmp_path):
+    repo, base, head = _repo(tmp_path)
+    toolbox = PublicHistoryToolbox(
+        repository=repo, adapter=GitDiffAdapter(repo), inference=FakeInference(),
+        store=_store(), case=_case(base, head), case_runner=FakeRunner()
+    )
+
+    for _ in range(4):
+        toolbox.call("read_pr_diff", {"path": "src/urllib3/response.py"})
+    try:
+        toolbox.call("read_pr_diff", {"path": "src/urllib3/response.py"})
+    except ValueError as exc:
+        assert "budget exceeded" in str(exc)
+    else:
+        raise AssertionError("read_pr_diff exceeded its four-call budget")
+
+    assert len(toolbox._reviewed_diffs) == 4
+    assert toolbox.audit_snapshot()[-1]["error_type"] == "ToolBudgetExceeded"
+
+
+def test_mutating_tools_remain_absent_from_public_agent_registry(tmp_path):
+    repo, base, head = _repo(tmp_path)
+    toolbox = PublicHistoryToolbox(
+        repository=repo, adapter=GitDiffAdapter(repo), inference=FakeInference(),
+        store=_store(), case=_case(base, head), case_runner=FakeRunner()
+    )
+    declared = {
+        item["function"]["name"]
+        for item in TOOLS
+    }
+    forbidden = {"merge", "push", "delete_branch", "deploy"}
+    assert forbidden.isdisjoint(declared)
+    assert forbidden.isdisjoint(PublicHistoryToolbox.TOOL_BUDGETS)
+
+    for name in sorted(forbidden):
+        try:
+            toolbox.call(name, {})
+        except ValueError as exc:
+            assert "not allowlisted" in str(exc)
+        else:
+            raise AssertionError(f"forbidden mutation tool became available: {name}")
+
+    assert all(row["ok"] is False for row in toolbox.audit_snapshot())
+    assert all(row["error_type"] == "NotAllowlisted" for row in toolbox.audit_snapshot())
