@@ -148,7 +148,7 @@ TOOLS: list[dict[str, Any]] = [
         "type": "function",
         "function": {
             "name": "read_pr_diff",
-            "description": "Read the focused base-to-head diff for one path listed in the current case manifest. Uses local git only, is read-only, and returns no more than 20 KB. No network access or workspace writes.",
+            "description": "Read the focused base-to-head diff for one path listed in the current case manifest using git in the checked-out repository. Read-only; in a partial clone, git may fetch missing public objects from the public urllib3 repository as needed. Does not modify tracked files or workspace contents; git may cache fetched objects under .git. Returns no more than 20 KB.",
             "parameters": {
                 "type": "object",
                 "properties": {"path": {"type": "string", "maxLength": 512}},
@@ -441,7 +441,7 @@ class PublicHistoryToolbox:
                 raise ValueError(f"manifest {ref_name} must be an immutable 40-character commit SHA")
 
         # --literal-pathspecs and the -- separator prevent pathspec/option interpretation.
-        # _git runs a local subprocess in the already-cloned repository; no remote is contacted.
+        # _git runs git in the checked-out repository; a partial clone may fetch missing public objects from the public urllib3 remote. # This does not modify tracked files or working-tree contents; git may cache fetched objects under .git.
         changed = self.adapter._git(
             "--literal-pathspecs", "diff", "--name-only", "--no-ext-diff",
             "--no-textconv", "--no-renames", "--no-color",
