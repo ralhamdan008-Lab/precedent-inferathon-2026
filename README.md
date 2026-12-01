@@ -13,6 +13,8 @@ PRECEDENT is an evidence-bound engineering review agent. It does more than summa
 
 ## Results at a glance
 
+- **Read-only Evidence Viewer:** [Open the published evidence page](https://ralhamdan008-lab.github.io/precedent-inferathon-2026/) — a static, read-only view of the public cases, manifest-bound diffs, safety checks, retrieval results, and source provenance.
+
 | Case | Fixed reproducer: base → head | Recorded outcome |
 |---|---|---|
 | [urllib3 PR #5344](https://github.com/urllib3/urllib3/pull/5344) | Assertion failure → pass | `VERIFIED_HISTORICAL_FIX` |
