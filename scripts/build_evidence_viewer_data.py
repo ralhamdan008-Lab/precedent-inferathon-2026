@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 import re
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -11,6 +12,8 @@ ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = Path("bench/inferathon_public_cases/cases.json")
 AGENT_SOURCE = Path("evidence/live-agent-read-pr-diff.md")
 RETRIEVAL_SOURCE = Path("evidence/retrieval-ablation.md")
+RETRIEVAL_QUERY_SET = Path("bench/inferathon_public_cases/retrieval_queries_v1.json")
+SNAPSHOT_METADATA = Path("evidence/viewer-snapshot.json")
 CHECKSUMS = Path("evidence/SHA256SUMS.txt")
 OUTPUT = Path("docs/data.json")
 
@@ -38,11 +41,11 @@ def _registered_hashes(root: Path) -> dict[str, str]:
 def _verified_text(root: Path, rel: Path, hashes: dict[str, str]) -> tuple[str, str]:
     path = root / rel
     if not path.is_file():
-        raise EvidenceError(f"Missing evidence summary: {rel.as_posix()}")
+        raise EvidenceError(f"Missing evidence source: {rel.as_posix()}")
     digest = _sha256(path.read_bytes())
     expected = hashes.get(rel.as_posix())
     if not expected or digest != expected:
-        raise EvidenceError(f"Evidence summary SHA-256 mismatch: {rel.as_posix()}")
+        raise EvidenceError(f"Evidence source SHA-256 mismatch: {rel.as_posix()}")
     return path.read_text(encoding="utf-8"), digest
 
 
@@ -170,8 +173,30 @@ def build_payload(root: Path = ROOT) -> dict[str, Any]:
     if not isinstance(cases_manifest, list) or not cases_manifest:
         raise EvidenceError("The public case manifest is empty")
     hashes = _registered_hashes(root)
+    snapshot_text, _ = _verified_text(root, SNAPSHOT_METADATA, hashes)
+    try:
+        snapshot_metadata = json.loads(snapshot_text)
+    except json.JSONDecodeError as exc:
+        raise EvidenceError("Viewer snapshot metadata is not valid JSON") from exc
+    generated_at_utc = snapshot_metadata.get("generated_at_utc")
+    if not isinstance(generated_at_utc, str) or not re.fullmatch(
+        r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z", generated_at_utc
+    ):
+        raise EvidenceError("Viewer snapshot timestamp must be an ISO-8601 UTC timestamp ending in Z")
+    try:
+        parsed_snapshot_time = datetime.fromisoformat(generated_at_utc.replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise EvidenceError("Viewer snapshot timestamp is not a valid ISO-8601 date/time") from exc
+    if parsed_snapshot_time.tzinfo != timezone.utc:
+        raise EvidenceError("Viewer snapshot timestamp must be UTC")
+
     agent_text, agent_summary_sha = _verified_text(root, AGENT_SOURCE, hashes)
     retrieval_text, retrieval_summary_sha = _verified_text(root, RETRIEVAL_SOURCE, hashes)
+    try:
+        query_set = json.loads((root / RETRIEVAL_QUERY_SET).read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise EvidenceError("Could not load the fixed retrieval query set") from exc
+    query_set_sha = _sha256((root / RETRIEVAL_QUERY_SET).read_bytes())
     agent_source = _run_metadata(agent_text, AGENT_SOURCE.as_posix())
     retrieval_source = _run_metadata(retrieval_text, RETRIEVAL_SOURCE.as_posix())
     case_evidence = _case_rows(agent_text)
@@ -242,6 +267,33 @@ def build_payload(root: Path = ROOT) -> dict[str, Any]:
         raise EvidenceError("Retrieval evaluation scope must be positive")
     evaluation_hash = eval_hash_match.group(1)
     evaluation_id = eval_id_match.group(1)
+    if query_set_sha != evaluation_hash:
+        raise EvidenceError("Retrieval query set SHA-256 mismatch")
+    query_scope = query_set.get("scope", {})
+    query_items = query_set.get("queries", [])
+    query_documents = query_set.get("documents", [])
+    if query_set.get("query_set_id") != evaluation_id:
+        raise EvidenceError("Retrieval query-set ID mismatch")
+    if query_scope.get("query_count") != query_count or len(query_items) != query_count:
+        raise EvidenceError("Retrieval query count does not match the evidence summary")
+    if query_scope.get("corpus_document_count") != corpus_count or len(query_documents) != corpus_count:
+        raise EvidenceError("Retrieval corpus count does not match the evidence summary")
+    actual_distribution: dict[str, int] = {}
+    for query in query_items:
+        difficulty = query.get("difficulty")
+        if not isinstance(difficulty, str):
+            raise EvidenceError("Retrieval query has no valid difficulty label")
+        actual_distribution[difficulty] = actual_distribution.get(difficulty, 0) + 1
+    if actual_distribution != query_scope.get("distribution"):
+        raise EvidenceError("Retrieval query distribution does not match its scope metadata")
+    model_config = re.search(
+        r"SIE used `([^`]+)` embeddings and `([^`]+)` reranking",
+        retrieval_text,
+        re.IGNORECASE,
+    )
+    candidate_limit_match = re.search(r"candidate_limit=(\d+)", retrieval_text)
+    if not model_config or not candidate_limit_match:
+        raise EvidenceError("Retrieval model configuration/candidate limit is missing from the evidence summary")
 
     if len(case_evidence) != 3:
         raise EvidenceError("Evidence Viewer requires exactly three fixed PR cases")
@@ -251,6 +303,7 @@ def build_payload(root: Path = ROOT) -> dict[str, Any]:
     return {
         "schema_version": "1.0",
         "read_only": True,
+        "snapshot": {"generated_at_utc": generated_at_utc},
         "summary": {
             "case_count": len(cases),
             "diff_reads": len(diff_evidence),
@@ -287,14 +340,39 @@ def build_payload(root: Path = ROOT) -> dict[str, Any]:
             "recall_at_3": {"denominator": recall3[1], "sie_hits": recall3[0], "sie_score": recall3[4],
                             "lexical_hits": recall3[2], "lexical_score": recall3[5]},
             "mean_reciprocal_rank": {"sie": float(mrr.group(1)), "lexical": float(mrr.group(2))},
+            "embedding_model": model_config.group(1),
+            "reranker_model": model_config.group(2),
+            "candidate_limit": int(candidate_limit_match.group(1)),
+            "query_distribution": actual_distribution,
+            "query_source_repository": query_set.get("source_repository"),
             "limits": _limits(retrieval_text),
         },
         "sources": {
-            "agent": {**agent_source, "summary_sha256": agent_summary_sha},
-            "retrieval": {**retrieval_source, "summary_sha256": retrieval_summary_sha},
+            "agent": {
+                **agent_source,
+                "summary_sha256": agent_summary_sha,
+                "artifact_url": f"https://github.com/ralhamdan008-Lab/precedent-inferathon-2026/actions/runs/{agent_source['run_id']}/artifacts/{agent_source['artifact_id']}",
+                "summary_url": "https://github.com/ralhamdan008-Lab/precedent-inferathon-2026/blob/main/evidence/live-agent-read-pr-diff.md",
+            },
+            "retrieval": {
+                **retrieval_source,
+                "summary_sha256": retrieval_summary_sha,
+                "artifact_url": f"https://github.com/ralhamdan008-Lab/precedent-inferathon-2026/actions/runs/{retrieval_source['run_id']}/artifacts/{retrieval_source['artifact_id']}",
+                "summary_url": "https://github.com/ralhamdan008-Lab/precedent-inferathon-2026/blob/main/evidence/retrieval-ablation.md",
+            },
             "manifest": {
                 "path": MANIFEST.as_posix(),
                 "sha256": _sha256((root / MANIFEST).read_bytes()),
+                "url": "https://github.com/ralhamdan008-Lab/precedent-inferathon-2026/blob/main/bench/inferathon_public_cases/cases.json",
+            },
+            "retrieval_query_set": {
+                "path": RETRIEVAL_QUERY_SET.as_posix(),
+                "sha256": query_set_sha,
+                "url": "https://github.com/ralhamdan008-Lab/precedent-inferathon-2026/blob/main/bench/inferathon_public_cases/retrieval_queries_v1.json",
+            },
+            "checksum_register": {
+                "path": CHECKSUMS.as_posix(),
+                "url": "https://github.com/ralhamdan008-Lab/precedent-inferathon-2026/blob/main/evidence/SHA256SUMS.txt",
             },
         },
     }

@@ -1,4 +1,4 @@
-SHA-256 checksums for the evidence summary files (UTF-8 bytes).
+SHA-256 checksums for evidence summaries and Evidence Viewer snapshot metadata (UTF-8 bytes).
 
 a219f7e7d016b63190846d8128eb5b494aa78245c105db6498e0ca5c5a91b1df  evidence/public-case-validation.md
 Run: https://github.com/ralhamdan008-Lab/precedent-inferathon-2026/actions/runs/46519665926
@@ -11,3 +11,5 @@ Run: https://github.com/ralhamdan008-Lab/precedent-inferathon-2026/actions/runs/
 
 e6ef349ef6737a8c5df1ff98dc01261f4e5461052d32642e2cbff81d7b01287f  evidence/live-agent-read-pr-diff.md
 Run: https://github.com/ralhamdan008-Lab/precedent-inferathon-2026/actions/runs/46593263352
+
+544f5c16a27b32b35f44d12dc8f0ded9cbdb0033752ef7d701ab1d5860283772  evidence/viewer-snapshot.json
