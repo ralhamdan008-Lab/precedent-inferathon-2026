@@ -121,7 +121,7 @@ def test_static_page_has_no_controls_or_external_assets_and_csp_hash_matches() -
     assert ".stage b.failure" in html and ".stage b.pass" in html
     assert "build step" in html and "not re-verified by this page" in html
     assert "embedding-model" in html and "reranker-model" in html
-    assert "retrieval_query_set" in html and "Open evidence summary" in html
+    assert "retrieval_query_set" in html and "open evidence summary" in html
     for forbidden in ("<img", "<iframe", "<form", "<input", "<button", "<script src=", "http://", "https://"):
         assert forbidden not in html
     assert '<link rel="stylesheet"' not in html
