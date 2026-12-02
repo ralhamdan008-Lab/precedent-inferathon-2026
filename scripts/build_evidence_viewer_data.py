@@ -351,11 +351,13 @@ def build_payload(root: Path = ROOT) -> dict[str, Any]:
             "agent": {
                 **agent_source,
                 "summary_sha256": agent_summary_sha,
+                "artifact_url": f"https://github.com/ralhamdan008-Lab/precedent-inferathon-2026/actions/runs/{agent_source['run_id']}/artifacts/{agent_source['artifact_id']}",
                 "summary_url": "https://github.com/ralhamdan008-Lab/precedent-inferathon-2026/blob/main/evidence/live-agent-read-pr-diff.md",
             },
             "retrieval": {
                 **retrieval_source,
                 "summary_sha256": retrieval_summary_sha,
+                "artifact_url": f"https://github.com/ralhamdan008-Lab/precedent-inferathon-2026/actions/runs/{retrieval_source['run_id']}/artifacts/{retrieval_source['artifact_id']}",
                 "summary_url": "https://github.com/ralhamdan008-Lab/precedent-inferathon-2026/blob/main/evidence/retrieval-ablation.md",
             },
             "manifest": {
