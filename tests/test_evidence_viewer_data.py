@@ -28,6 +28,17 @@ def test_generated_page_data_matches_committed_sources() -> None:
     committed = json.loads((ROOT / "docs/data.json").read_text(encoding="utf-8"))
     assert payload == committed
     assert render_json(payload) == (ROOT / "docs/data.json").read_text(encoding="utf-8")
+    assert re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z", payload["snapshot"]["generated_at_utc"])
+    assert payload["sources"]["agent"]["summary_url"].endswith("evidence/live-agent-read-pr-diff.md")
+    assert payload["sources"]["retrieval"]["summary_url"].endswith("evidence/retrieval-ablation.md")
+    assert payload["sources"]["manifest"]["url"].endswith("bench/inferathon_public_cases/cases.json")
+    assert payload["sources"]["retrieval_query_set"]["url"].endswith("bench/inferathon_public_cases/retrieval_queries_v1.json")
+    assert payload["retrieval"]["embedding_model"] == "BAAI/bge-m3"
+    assert payload["retrieval"]["reranker_model"] == "Qwen/Qwen3-Reranker-0.6B"
+    assert payload["retrieval"]["candidate_limit"] == 6
+    assert payload["retrieval"]["query_distribution"] == {
+        "direct": 6, "paraphrase": 6, "scenario": 6, "disambiguation": 6
+    }
 
 
 def test_case_and_diff_counts_are_derived_from_manifest_and_evidence() -> None:
@@ -76,7 +87,17 @@ def test_source_summary_tampering_fails_closed(tmp_path: Path) -> None:
     fixture = _fixture(tmp_path)
     source = fixture / "evidence/retrieval-ablation.md"
     source.write_text(source.read_text(encoding="utf-8") + "\nTampered.\n", encoding="utf-8")
-    with pytest.raises(EvidenceError, match="Evidence summary SHA-256 mismatch"):
+    with pytest.raises(EvidenceError, match="Evidence source SHA-256 mismatch"):
+        build_payload(fixture)
+
+
+def test_retrieval_query_set_tampering_fails_closed(tmp_path: Path) -> None:
+    fixture = _fixture(tmp_path)
+    query_path = fixture / "bench/inferathon_public_cases/retrieval_queries_v1.json"
+    query_set = json.loads(query_path.read_text(encoding="utf-8"))
+    query_set["queries"][0]["query_text"] += " tampered"
+    query_path.write_text(json.dumps(query_set), encoding="utf-8")
+    with pytest.raises(EvidenceError, match="Retrieval query set SHA-256 mismatch"):
         build_payload(fixture)
 
 
@@ -95,6 +116,12 @@ def test_static_page_has_no_controls_or_external_assets_and_csp_hash_matches() -
     html = original.lower()
     assert 'fetch("./data.json"' in html
     assert "content-security-policy" in html and "connect-src 'self'" in html
+    assert 'id="snapshot-time"' in html
+    assert "snapshot generated (utc)" in html
+    assert ".stage b.failure" in html and ".stage b.pass" in html
+    assert "build step" in html and "not re-verified by this page" in html
+    assert "embedding-model" in html and "reranker-model" in html
+    assert "retrieval_query_set" in html and "Open evidence summary" in html
     for forbidden in ("<img", "<iframe", "<form", "<input", "<button", "<script src=", "http://", "https://"):
         assert forbidden not in html
     assert '<link rel="stylesheet"' not in html
