@@ -14,6 +14,7 @@ PRECEDENT is an evidence-bound engineering review agent. It does more than summa
 ## Results at a glance
 
 - **Read-only Evidence Viewer:** [Open the published evidence page](https://ralhamdan008-lab.github.io/precedent-inferathon-2026/) — a static, read-only view of the public cases, manifest-bound diffs, safety checks, retrieval results, and source provenance.
+- **Submission presentation:** [Download PRECEDENT — Infer-a-Thon 2026 (PowerPoint)](PRECEDENT_Infer-a-Thon_2026_Submission_Deck.pptx).
 
 | Case | Fixed reproducer: base → head | Recorded outcome |
 |---|---|---|
