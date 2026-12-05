@@ -60,6 +60,17 @@ The public workflow is configured for:
 - Tool-calling: `zai-org/GLM-5.3-Flash:relay`
 - Deployment: SIE Serverless, using public urllib3 history and public source code only
 
+
+### Where each SIE model is used in the code
+
+The model names above map to the actual SIE call sites in this repository:
+
+- **Embeddings — `BAAI/bge-m3`:** [`sie/client.py`](sie/client.py), `SIEInferenceClient.encode_batch()`, calls the SIE SDK `encode()` operation. The live agent uses it in [`core/inferathon_public_agent.py`](core/inferathon_public_agent.py), `build_public_history_store()`, to embed the six public pull-request history documents, and in [`core/retrieve.py`](core/retrieve.py), `retrieve_memory()`, to encode each search query.
+- **Reranking — `Qwen/Qwen3-Reranker-0.6B`:** [`sie/client.py`](sie/client.py), `SIEInferenceClient.rerank()`, calls the SIE SDK `score()` operation. [`core/retrieve.py`](core/retrieve.py), `retrieve_memory()`, uses those SIE scores to rerank the retrieved history candidates.
+- **Agent tool-calling — `zai-org/GLM-5.3-Flash:relay`:** [`sie/tool_calls.py`](sie/tool_calls.py), `SIEChatToolClient.complete()`, sends the agent's tool-calling requests to the SIE Serverless `/v1/chat/completions` endpoint. The live-agent entry point is [`scripts/run_inferathon_public_agent.py`](scripts/run_inferathon_public_agent.py), and its pinned model configuration is in [`.github/workflows/inferathon-public-sie-agent.yml`](.github/workflows/inferathon-public-sie-agent.yml).
+
+These are the SIE components exercised by the documented live agent and retrieval evaluation. The live integration is evidenced by [Public SIE Agent run #3](https://github.com/ralhamdan008-Lab/precedent-inferathon-2026/actions/runs/46593263352) and [SIE retrieval ablation run #2](https://github.com/ralhamdan008-Lab/precedent-inferathon-2026/actions/runs/46535123497).
+
 The SIE Serverless path is explicitly classified as public data. Private PRECEDENT source, private pull requests, internal documents, credentials, and private memory are excluded. The workflow requires separate owner confirmations for free SIE credits, disabled paid billing/payment fallback, and public-data use. It stops if the `SIE_API_KEY` secret is absent. No paid fallback is configured or authorized.
 
 To enable the live workflow, add the secret yourself under **Settings → Secrets and variables → Actions → New repository secret**, with the name `SIE_API_KEY`. Do not place the key in source files, workflow YAML, issues, or logs.
