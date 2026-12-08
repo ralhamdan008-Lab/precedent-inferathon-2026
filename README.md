@@ -3,7 +3,7 @@ Input: A real public repository PR, its changed source files, linked issue/PR hi
 Action: Use SIE to retrieve relevant history, read the base-to-head PR diff for every modified file, inspect allowlisted source, run a fixed regression test in an isolated container, and produce a non-binding review recommendation.
 Proof: Audited tool calls, public source links, immutable commit SHAs, base/head test outcomes, log digests, and a deterministic application disposition.
 
-# PRECEDENT
+<h1><img src="assets/precedent-app-icon.jpg" alt="PRECEDENT application icon" width="64" style="vertical-align: middle;" /> PRECEDENT</h1>
 
 Author and project owner: Raed Alhamdan
 
