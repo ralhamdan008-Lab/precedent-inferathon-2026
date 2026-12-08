@@ -5,16 +5,15 @@ Proof: Audited tool calls, public source links, immutable commit SHAs, base/head
 
 # PRECEDENT
 
+<p align="center">
+  <img src="assets/precedent-banner.svg" alt="PRECEDENT — Agentic PR Review & Verification" width="760" />
+</p>
+
 Author and project owner: Raed Alhamdan
 
 **Infer-a-Thon 2026 — Track 2: Agentic Engineering**
 
 PRECEDENT is an evidence-bound engineering review agent. It does more than summarize a pull request or repeat a model's opinion: it retrieves related public engineering history, reads the manifest-declared PR diff for every changed file between immutable base and head commits, inspects allowlisted source, runs a pre-authored regression reproducer in a constrained container, and submits a non-binding recommendation. The application independently derives its final disposition from the observed test evidence and the recorded historical PR status.
-
-<p align="center">
-  <img src="assets/precedent-banner.svg" alt="PRECEDENT — Agentic PR Review & Verification" width="760" />
-</p>
-
 ## Results at a glance
 
 - **Read-only Evidence Viewer:** [Open the published evidence page](https://ralhamdan008-lab.github.io/precedent-inferathon-2026/) — a static, read-only view of the public cases, manifest-bound diffs, safety checks, retrieval results, and source provenance.
