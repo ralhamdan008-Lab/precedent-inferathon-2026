@@ -3,13 +3,17 @@ Input: A real public repository PR, its changed source files, linked issue/PR hi
 Action: Use SIE to retrieve relevant history, read the base-to-head PR diff for every modified file, inspect allowlisted source, run a fixed regression test in an isolated container, and produce a non-binding review recommendation.
 Proof: Audited tool calls, public source links, immutable commit SHAs, base/head test outcomes, log digests, and a deterministic application disposition.
 
-<h1><img src="assets/precedent-app-icon.jpg" alt="PRECEDENT application icon" width="64" style="vertical-align: middle;" /> PRECEDENT</h1>
+# PRECEDENT
 
 Author and project owner: Raed Alhamdan
 
 **Infer-a-Thon 2026 — Track 2: Agentic Engineering**
 
 PRECEDENT is an evidence-bound engineering review agent. It does more than summarize a pull request or repeat a model's opinion: it retrieves related public engineering history, reads the manifest-declared PR diff for every changed file between immutable base and head commits, inspects allowlisted source, runs a pre-authored regression reproducer in a constrained container, and submits a non-binding recommendation. The application independently derives its final disposition from the observed test evidence and the recorded historical PR status.
+
+<p align="center">
+  <img src="assets/precedent-banner.svg" alt="PRECEDENT — Agentic PR Review & Verification" width="760" />
+</p>
 
 ## Results at a glance
 
