@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="400" viewBox="0 0 1200 400" role="img" aria-labelledby="title desc">
+  <title id="title">PRECEDENT — Agentic PR Review &amp; Verification</title>
+  <desc id="desc">A dark, premium banner with a gold-framed code review document, green and red change indicators, and a verified magnifier beside the PRECEDENT wordmark.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#11131a"/>
+      <stop offset="0.55" stop-color="#090b11"/>
+      <stop offset="1" stop-color="#171923"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffe38a"/>
+      <stop offset="0.42" stop-color="#f3b92e"/>
+      <stop offset="1" stop-color="#9b6820"/>
+    </linearGradient>
+    <linearGradient id="paper" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#b9c0ca"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#222936"/>
+      <stop offset="1" stop-color="#080a0e"/>
+    </linearGradient>
+    <radialGradient id="glow">
+      <stop offset="0" stop-color="#b98020" stop-opacity=".26"/>
+      <stop offset="1" stop-color="#b98020" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="12"/>
+    </filter>
+  </defs>
+  <rect width="1200" height="400" rx="20" fill="url(#bg)"/>
+  <ellipse cx="282" cy="333" rx="230" ry="90" fill="url(#glow)" filter="url(#shadow)"/>
+  <rect x="76" y="48" width="300" height="304" rx="62" fill="#171a22" stroke="url(#gold)" stroke-width="3"/>
+  <rect x="84" y="56" width="284" height="288" rx="55" fill="none" stroke="#ffffff" stroke-opacity=".07"/>
+  <path d="M133 122 V100 Q133 88 146 88 H185 M321 122 V100 Q321 88 308 88 H269 M133 278 V300 Q133 312 146 312 H185" fill="none" stroke="url(#gold)" stroke-width="11" stroke-linecap="round"/>
+  <path d="M153 111 H272 L305 145 V280 Q305 294 291 294 H153 Q139 294 139 280 V125 Q139 111 153 111Z" fill="#05070b" opacity=".35" transform="translate(7 8)"/>
+  <path d="M153 106 H270 L305 141 V275 Q305 289 291 289 H153 Q139 289 139 275 V120 Q139 106 153 106Z" fill="url(#paper)" stroke="#e6eaf0" stroke-width="2"/>
+  <path d="M270 106 V130 Q270 141 281 141 H305" fill="#cbd1d9" stroke="#7c8795" stroke-width="2"/>
+  <text x="164" y="176" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="42" font-weight="700" fill="#151922">&lt;/&gt;</text>
+  <rect x="159" y="193" width="126" height="17" rx="7" fill="#27b66b"/>
+  <rect x="159" y="219" width="126" height="17" rx="7" fill="#89939f"/>
+  <rect x="159" y="245" width="126" height="17" rx="7" fill="#27b66b"/>
+  <path d="M222 193 V210 M222 219 V236 M222 245 V262" stroke="#10151c" stroke-width="2" opacity=".65"/>
+  <rect x="232" y="219" width="53" height="17" rx="5" fill="#df4d50"/>
+  <circle cx="292" cy="259" r="48" fill="url(#glass)" stroke="#d7dce4" stroke-width="8"/>
+  <circle cx="292" cy="259" r="39" fill="none" stroke="#ffffff" stroke-opacity=".13" stroke-width="2"/>
+  <path d="M275 259 L287 272 L313 243" fill="none" stroke="#f7f8fa" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M326 294 L352 322 Q358 329 350 336 Q343 342 336 335 L309 308" fill="url(#gold)" stroke="#77511e" stroke-width="2"/>
+  <path d="M414 76 V324" stroke="#aeb4bd" stroke-width="2" opacity=".72"/>
+  <text x="466" y="193" fill="#f7f8fb" font-family="Inter, Arial, sans-serif" font-size="82" font-weight="800" letter-spacing="4">PRECEDENT</text>
+  <text x="470" y="252" fill="#c6cbd3" font-family="Inter, Arial, sans-serif" font-size="35" font-weight="400">Agentic PR Review &amp; Verification</text>
+  <path d="M470 286 H1082" stroke="#ffffff" stroke-opacity=".1" stroke-width="1"/>
+  <circle cx="1084" cy="286" r="3" fill="#dca52c" opacity=".8"/>
+</svg>
